@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
@@ -9,8 +9,16 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      if (user?.role === 'FACILITY_OWNER') navigate('/owner', { replace: true });
+      else if (user?.role === 'ADMIN') navigate('/admin', { replace: true });
+      else navigate('/', { replace: true });
+    }
+  }, [isAuthenticated, user, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,7 +28,14 @@ export default function Login() {
     try {
       const response = await axios.post('/api/auth/login', { email, password });
       login(response.data.token, response.data.user);
-      navigate('/');
+      
+      if (response.data.user.role === 'FACILITY_OWNER') {
+        navigate('/owner');
+      } else if (response.data.user.role === 'ADMIN') {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
     } catch (err: any) {
       if (err.response && err.response.data && err.response.data.message) {
         setError(err.response.data.message);
@@ -96,7 +111,7 @@ export default function Login() {
                 Don't have an account? <Link to="/register" className="text-court-400 hover:text-court-300">Sign up</Link>
               </div>
               
-              <Link to="#" className="text-sm text-court-400 hover:text-court-300">
+              <Link to="/forgot-password" className="text-sm text-court-400 hover:text-court-300">
                 Forgot password?
               </Link>
             </div>

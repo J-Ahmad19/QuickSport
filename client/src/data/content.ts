@@ -30,6 +30,7 @@ export const sports: Sport[] = [
 ]
 
 export type Venue = {
+  id?: string
   name: string
   area: string
   city: string

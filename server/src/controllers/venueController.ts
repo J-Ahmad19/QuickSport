@@ -3,27 +3,64 @@ import pool from '../config/db.js';
 
 export const getVenues = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { search, sport } = req.query;
-    let query = 'SELECT * FROM venues WHERE approval_status = $1';
+    const { search, sport, minPrice, maxPrice, minRating } = req.query;
+    
+    // Use a subquery for average rating and min starting price
+    let query = `
+      SELECT v.*, 
+        (SELECT COALESCE(AVG(rating), 0) FROM reviews r WHERE r.venue_id = v.id) as avg_rating,
+        (SELECT COALESCE(MIN(price_per_hour), 0) FROM courts c WHERE c.venue_id = v.id) as starting_price
+      FROM venues v
+      WHERE v.approval_status = $1
+    `;
     const values: any[] = ['APPROVED'];
+    let valueIndex = 2;
 
     if (search) {
-      query += ` AND name ILIKE $${values.length + 1}`;
+      query += ` AND v.name ILIKE $${valueIndex}`;
       values.push(`%${search}%`);
+      valueIndex++;
     }
 
     if (sport) {
-      query += ` AND $${values.length + 1} = ANY(sports_supported)`;
+      query += ` AND $${valueIndex} = ANY(v.sports_supported)`;
       values.push(sport);
+      valueIndex++;
     }
 
-    const result = await pool.query(query, values);
+    // Wrap the query to filter by calculated fields
+    let wrappedQuery = `SELECT * FROM (${query}) as subquery WHERE 1=1`;
+
+    if (minPrice) {
+      wrappedQuery += ` AND starting_price >= $${valueIndex}`;
+      values.push(minPrice);
+      valueIndex++;
+    }
+
+    if (maxPrice) {
+      wrappedQuery += ` AND starting_price <= $${valueIndex}`;
+      values.push(maxPrice);
+      valueIndex++;
+    }
+
+    if (minRating) {
+      wrappedQuery += ` AND avg_rating >= $${valueIndex}`;
+      values.push(minRating);
+      valueIndex++;
+    }
+
+    const result = await pool.query(wrappedQuery, values);
     
     // We can also fetch the primary photo for each venue
     const venues = await Promise.all(result.rows.map(async (venue) => {
       const photosResult = await pool.query('SELECT photo_url FROM venue_photos WHERE venue_id = $1 AND is_primary = true', [venue.id]);
       const primaryPhoto = photosResult.rows.length > 0 ? photosResult.rows[0].photo_url : null;
-      return { ...venue, primaryPhoto };
+      return { 
+        ...venue, 
+        primaryPhoto,
+        avg_rating: parseFloat(venue.avg_rating).toFixed(1),
+        starting_price: parseFloat(venue.starting_price)
+      };
     }));
 
     res.json(venues);
@@ -39,7 +76,7 @@ export const getVenueById = async (req: Request, res: Response): Promise<void> =
     
     // Basic UUID format validation to prevent Postgres crash on invalid syntax
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    if (!uuidRegex.test(id)) {
+    if (!uuidRegex.test(id as string)) {
       res.status(404).json({ message: 'Venue not found (Invalid ID format)' });
       return;
     }
@@ -91,7 +128,7 @@ export const getVenueSlots = async (req: Request, res: Response): Promise<void> 
     }
 
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    if (!uuidRegex.test(id)) {
+    if (!uuidRegex.test(id as string)) {
       res.status(400).json({ message: 'Invalid Venue ID format' });
       return;
     }

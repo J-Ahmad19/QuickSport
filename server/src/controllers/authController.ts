@@ -176,3 +176,77 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
     res.status(500).json({ message: 'Server error during login' });
   }
 };
+
+export const forgotPassword = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      res.status(400).json({ message: 'Email is required' });
+      return;
+    }
+
+    const userResult = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
+    if (userResult.rows.length === 0) {
+      // Don't leak whether the email exists, just return success
+      res.json({ message: 'If that email exists, an OTP has been sent' });
+      return;
+    }
+
+    const otp = generateOTP();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
+
+    await pool.query(
+      'UPDATE users SET otp_code = $1, otp_expires_at = $2 WHERE email = $3',
+      [otp, expiresAt, email]
+    );
+
+    // Mock sending email
+    console.log(`\n=== PASSWORD RESET OTP for ${email} is: ${otp} ===\n`);
+
+    res.json({ message: 'If that email exists, an OTP has been sent' });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ message: 'Server error during forgot password' });
+  }
+};
+
+export const resetPassword = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { email, otp, newPassword } = req.body;
+    if (!email || !otp || !newPassword) {
+      res.status(400).json({ message: 'Missing required fields' });
+      return;
+    }
+
+    const userResult = await pool.query(
+      'SELECT * FROM users WHERE email = $1',
+      [email]
+    );
+
+    if (userResult.rows.length === 0) {
+      res.status(400).json({ message: 'Invalid OTP or email' });
+      return;
+    }
+
+    const user = userResult.rows[0];
+
+    if (user.otp_code !== otp || !user.otp_expires_at || new Date() > new Date(user.otp_expires_at)) {
+      res.status(400).json({ message: 'Invalid or expired OTP' });
+      return;
+    }
+
+    // Hash new password
+    const saltRounds = 10;
+    const passwordHash = await bcrypt.hash(newPassword, saltRounds);
+
+    await pool.query(
+      'UPDATE users SET password_hash = $1, otp_code = NULL, otp_expires_at = NULL WHERE email = $2',
+      [passwordHash, email]
+    );
+
+    res.json({ message: 'Password reset successfully' });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ message: 'Server error during password reset' });
+  }
+};

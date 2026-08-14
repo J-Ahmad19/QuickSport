@@ -35,7 +35,14 @@ export default function VerifyOTP() {
       
       // On success, token and user are returned
       login(response.data.token, response.data.user);
-      navigate('/');
+      
+      if (response.data.user.role === 'FACILITY_OWNER') {
+        navigate('/owner');
+      } else if (response.data.user.role === 'ADMIN') {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
     } catch (err: any) {
       if (err.response && err.response.data && err.response.data.message) {
         setError(err.response.data.message);

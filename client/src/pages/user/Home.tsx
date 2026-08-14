@@ -8,9 +8,18 @@ import SportsGrid from '../../components/SportsGrid'
 import Stats from '../../components/Stats'
 import Venues from '../../components/Venues'
 import { useAuth } from '../../context/AuthContext'
+import { Navigate } from 'react-router-dom'
 
 export default function Home() {
   const { user } = useAuth();
+
+  if (user?.role === 'FACILITY_OWNER') {
+    return <Navigate to="/owner" replace />;
+  }
+
+  if (user?.role === 'ADMIN') {
+    return <Navigate to="/admin" replace />;
+  }
 
   return (
     <div id="top" className="min-h-screen bg-canvas text-ink flex flex-col">

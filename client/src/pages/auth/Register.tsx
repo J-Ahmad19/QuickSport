@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
@@ -17,8 +17,17 @@ export default function Register() {
   const [generalError, setGeneralError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const { login } = useAuth();
+
   const navigate = useNavigate();
+  const { isAuthenticated, user } = useAuth();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      if (user?.role === 'FACILITY_OWNER') navigate('/owner', { replace: true });
+      else if (user?.role === 'ADMIN') navigate('/admin', { replace: true });
+      else navigate('/', { replace: true });
+    }
+  }, [isAuthenticated, user, navigate]);
 
   // Validate Password: 8-20 chars, 1 uppercase, 1 number, 1 special character
   const validatePassword = (pass: string) => {
@@ -62,7 +71,7 @@ export default function Register() {
     setIsLoading(true);
 
     try {
-      const response = await axios.post('/api/auth/register', { 
+      await axios.post('/api/auth/register', { 
         email, 
         password, 
         full_name: fullName, 
