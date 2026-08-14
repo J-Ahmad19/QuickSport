@@ -1,11 +1,15 @@
 import { useState, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import Navbar from '../../components/Navbar'
 import Footer from '../../components/Footer'
 import { useAuth } from '../../context/AuthContext'
 
 export default function Profile() {
   const { user, token } = useAuth()
-  const [activeTab, setActiveTab] = useState<'edit' | 'bookings'>('edit')
+  const location = useLocation()
+  const [activeTab, setActiveTab] = useState<'edit' | 'bookings'>(() => {
+    return location.state?.tab === 'bookings' ? 'bookings' : 'edit'
+  })
 
   const [formData, setFormData] = useState({
     fullName: user?.full_name || '',
@@ -15,6 +19,7 @@ export default function Profile() {
   })
   
   const [bookings, setBookings] = useState<any[]>([])
+  const [bookingFilter, setBookingFilter] = useState('ALL')
 
   useEffect(() => {
     if (activeTab === 'bookings') {
@@ -173,15 +178,30 @@ export default function Profile() {
 
           {activeTab === 'bookings' && (
             <div>
-              <h2 className="text-2xl font-bold mb-6">All Bookings</h2>
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold">All Bookings</h2>
+                <select 
+                  className="rounded-lg border border-zinc-200 p-2 text-sm focus:outline-none focus:border-energy-500"
+                  value={bookingFilter}
+                  onChange={e => setBookingFilter(e.target.value)}
+                >
+                  <option value="ALL">All Status</option>
+                  <option value="CONFIRMED">Confirmed</option>
+                  <option value="CANCELLED">Cancelled</option>
+                  <option value="COMPLETED">Completed</option>
+                </select>
+              </div>
               {bookings.length === 0 ? (
                 <p className="text-ink-soft">No bookings found.</p>
               ) : (
                 <div className="space-y-4">
-                  {bookings.map(booking => (
+                  {bookings.filter(b => bookingFilter === 'ALL' || b.status === bookingFilter).map(booking => (
                     <div key={booking.id} className="border border-zinc-200 rounded-xl p-4 flex justify-between items-center">
                       <div>
-                        <h3 className="font-bold text-lg">{booking.venue_name} - {booking.court_name}</h3>
+                        <h3 className="font-bold text-lg flex items-center gap-2">
+                          {booking.venue_name} - {booking.court_name}
+                          <span className="text-xs font-normal text-ink-soft border border-zinc-200 px-2 py-0.5 rounded-full">{booking.sport_type}</span>
+                        </h3>
                         <p className="text-sm text-ink-soft mb-2">{booking.short_location}</p>
                         <div className="flex gap-4 text-sm font-medium">
                           <span className="bg-zinc-100 px-2 py-1 rounded">{new Date(booking.booking_date).toLocaleDateString()}</span>
@@ -212,6 +232,9 @@ export default function Profile() {
                       </div>
                     </div>
                   ))}
+                  {bookings.filter(b => bookingFilter === 'ALL' || b.status === bookingFilter).length === 0 && (
+                    <p className="text-ink-soft">No bookings match the selected filter.</p>
+                  )}
                 </div>
               )}
             </div>
