@@ -9,11 +9,6 @@ export default function SingleVenue() {
   const navigate = useNavigate()
   const [venue, setVenue] = useState<any>(null)
   const [loading, setLoading] = useState(true)
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const today = new Date()
-    return today.toISOString().split('T')[0]
-  })
-  const [availableCourts, setAvailableCourts] = useState<any[]>([])
 
   useEffect(() => {
     fetchVenueDetails()
@@ -21,9 +16,9 @@ export default function SingleVenue() {
 
   useEffect(() => {
     if (venue) {
-      fetchSlots()
+      // Nothing needed here anymore since we moved slots to CourtBooking
     }
-  }, [selectedDate, venue])
+  }, [venue])
 
   const fetchVenueDetails = async () => {
     try {
@@ -39,29 +34,7 @@ export default function SingleVenue() {
     }
   }
 
-  const fetchSlots = async () => {
-    try {
-      const res = await fetch(`/api/venues/${id}/slots?date=${selectedDate}`)
-      if (res.ok) {
-        const data = await res.json()
-        setAvailableCourts(data)
-      }
-    } catch (err) {
-      console.error(err)
-    }
-  }
-
-  const handleBook = (courtId: string, timeSlot: string, price: number) => {
-    // Navigate to checkout with state
-    navigate(`/book/${courtId}`, {
-      state: {
-        venueName: venue.name,
-        date: selectedDate,
-        time: timeSlot,
-        price
-      }
-    })
-  }
+  // fetchSlots and handleBook removed as they are now handled in CourtBooking.tsx
 
   if (loading) return <div className="min-h-screen bg-canvas pt-32 text-center">Loading venue...</div>
   if (!venue) return <div className="min-h-screen bg-canvas pt-32 text-center">Venue not found</div>
@@ -107,57 +80,40 @@ export default function SingleVenue() {
             </section>
           </div>
 
-          {/* Right Column: Booking */}
+          {/* Right Column: Booking Summary */}
           <div className="bg-white rounded-2xl shadow-card border border-zinc-100 p-6 sticky top-24 h-fit">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-2"><Calendar className="w-5 h-5 text-court-600"/> Book a Court</h2>
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold">Book a Court</h2>
+            </div>
             
-            <div className="mb-6">
-              <label className="block text-sm font-medium mb-2">Select Date</label>
-              <input 
-                type="date" 
-                value={selectedDate}
-                min={new Date().toISOString().split('T')[0]}
-                onChange={e => setSelectedDate(e.target.value)}
-                className="w-full rounded-xl border border-zinc-200 p-3 focus:border-court-500 focus:ring-1 focus:ring-court-500 outline-none"
-              />
+            <div className="space-y-4 mb-6">
+              <div className="flex items-center gap-3 text-ink-soft">
+                <div className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center">
+                  <Calendar className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-ink">Operating Hours</p>
+                  <p className="text-sm">7:00 AM - 11:00 PM</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 text-ink-soft">
+                <div className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center">
+                  <MapPin className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-ink">Address</p>
+                  <p className="text-sm">{venue.short_location}</p>
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-6">
-              {availableCourts.map(court => (
-                <div key={court.id} className="border-t border-zinc-100 pt-4">
-                  <div className="flex justify-between items-center mb-4">
-                    <div>
-                      <h4 className="font-bold">{court.name}</h4>
-                      <p className="text-xs text-ink-soft">{court.sport_type} • ${court.price_per_hour}/hr</p>
-                    </div>
-                  </div>
-                  
-                  {/* Mock Time Slots (In a real app, generate based on operating hours and filter bookings) */}
-                  <div className="grid grid-cols-3 gap-2">
-                    {['09:00', '10:00', '11:00', '18:00', '19:00', '20:00'].map(time => {
-                      const isBooked = court.bookings?.some((b: any) => b.start_time.startsWith(time))
-                      return (
-                        <button 
-                          key={time}
-                          disabled={isBooked}
-                          onClick={() => handleBook(court.id, time, court.price_per_hour)}
-                          className={`py-2 rounded-lg text-sm font-medium transition-colors ${
-                            isBooked 
-                              ? 'bg-zinc-100 text-zinc-400 cursor-not-allowed' 
-                              : 'bg-court-50 text-court-700 hover:bg-court-600 hover:text-white'
-                          }`}
-                        >
-                          {time}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))}
-              {availableCourts.length === 0 && (
-                <p className="text-sm text-ink-soft text-center py-4">No courts available.</p>
-              )}
-            </div>
+            <button 
+              onClick={() => navigate(`/book/venue/${venue.id}`)}
+              className="w-full bg-energy-500 text-white font-bold py-3 rounded-xl hover:bg-energy-600 transition-colors"
+            >
+              Book This Venue
+            </button>
           </div>
         </div>
       </main>
