@@ -48,10 +48,19 @@ export const getMyVenues = async (req: AuthRequest, res: Response): Promise<void
     // Attach courts and photos
     const venues = await Promise.all(result.rows.map(async (venue) => {
       const courtsResult = await pool.query('SELECT * FROM courts WHERE venue_id = $1', [venue.id]);
+      
+      const courtsWithSlots = await Promise.all(courtsResult.rows.map(async (court) => {
+        const slotsResult = await pool.query('SELECT * FROM time_slots WHERE court_id = $1 AND is_maintenance = TRUE ORDER BY start_datetime ASC', [court.id]);
+        return {
+          ...court,
+          maintenance_slots: slotsResult.rows
+        };
+      }));
+
       const photosResult = await pool.query('SELECT * FROM venue_photos WHERE venue_id = $1', [venue.id]);
       return {
         ...venue,
-        courts: courtsResult.rows,
+        courts: courtsWithSlots,
         photos: photosResult.rows
       };
     }));
@@ -67,7 +76,7 @@ export const updateVenue = async (req: AuthRequest, res: Response): Promise<void
   try {
     const ownerId = req.user?.id;
     const { id } = req.params;
-    const { name, description, address, short_location, sports_supported, amenities } = req.body;
+    const { name, description, address, short_location, sports_supported, amenities, photo_urls } = req.body;
 
     const checkResult = await pool.query('SELECT * FROM venues WHERE id = $1 AND owner_id = $2', [id, ownerId]);
     if (checkResult.rows.length === 0) {
@@ -75,14 +84,28 @@ export const updateVenue = async (req: AuthRequest, res: Response): Promise<void
       return;
     }
 
+    await pool.query('BEGIN');
+
     const result = await pool.query(
       `UPDATE venues SET name = $1, description = $2, address = $3, short_location = $4, sports_supported = $5, amenities = $6
        WHERE id = $7 AND owner_id = $8 RETURNING *`,
       [name, description, address, short_location, sports_supported, amenities, id, ownerId]
     );
 
+    if (photo_urls && Array.isArray(photo_urls)) {
+      await pool.query('DELETE FROM venue_photos WHERE venue_id = $1', [id]);
+      for (let i = 0; i < photo_urls.length; i++) {
+        await pool.query(
+          `INSERT INTO venue_photos (venue_id, photo_url, is_primary) VALUES ($1, $2, $3)`,
+          [id, photo_urls[i], i === 0]
+        );
+      }
+    }
+
+    await pool.query('COMMIT');
     res.json({ message: 'Venue updated successfully', venue: result.rows[0] });
   } catch (error) {
+    await pool.query('ROLLBACK');
     console.error('Error updating venue:', error);
     res.status(500).json({ message: 'Server error' });
   }
@@ -292,10 +315,57 @@ export const getOwnerDashboard = async (req: AuthRequest, res: Response): Promis
       WHERE v.owner_id = $1
     `, [ownerId]);
 
+    // Trends: Daily Bookings (Last 30 Days)
+    const trendsResult = await pool.query(`
+      SELECT DATE(booking_date) as date, COUNT(*) as count
+      FROM bookings b
+      JOIN courts c ON b.court_id = c.id
+      JOIN venues v ON c.venue_id = v.id
+      WHERE v.owner_id = $1 AND b.status != 'CANCELLED'
+        AND booking_date >= CURRENT_DATE - INTERVAL '30 days'
+      GROUP BY DATE(booking_date)
+      ORDER BY DATE(booking_date) ASC
+    `, [ownerId]);
+
+    // Earnings Summary: Daily Earnings (Last 30 Days)
+    const earningsResult = await pool.query(`
+      SELECT DATE(booking_date) as date, SUM(total_price) as sum
+      FROM bookings b
+      JOIN courts c ON b.court_id = c.id
+      JOIN venues v ON c.venue_id = v.id
+      WHERE v.owner_id = $1 AND b.status != 'CANCELLED'
+        AND booking_date >= CURRENT_DATE - INTERVAL '30 days'
+      GROUP BY DATE(booking_date)
+      ORDER BY DATE(booking_date) ASC
+    `, [ownerId]);
+
+    // Peak Booking Hours
+    const peakHoursResult = await pool.query(`
+      SELECT start_time as hour, COUNT(*) as count
+      FROM bookings b
+      JOIN courts c ON b.court_id = c.id
+      JOIN venues v ON c.venue_id = v.id
+      WHERE v.owner_id = $1 AND b.status != 'CANCELLED'
+      GROUP BY start_time
+      ORDER BY start_time ASC
+    `, [ownerId]);
+
     res.json({
       totalBookings: parseInt(bookingsResult.rows[0].total_bookings, 10),
       totalEarnings: parseFloat(bookingsResult.rows[0].total_earnings),
-      activeCourts: parseInt(courtsResult.rows[0].active_courts, 10)
+      activeCourts: parseInt(courtsResult.rows[0].active_courts, 10),
+      trends: trendsResult.rows.map(row => ({
+        date: new Date(row.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        count: parseInt(row.count, 10)
+      })),
+      earnings: earningsResult.rows.map(row => ({
+        date: new Date(row.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        sum: parseFloat(row.sum)
+      })),
+      peakHours: peakHoursResult.rows.map(row => ({
+        hour: row.hour,
+        count: parseInt(row.count, 10)
+      }))
     });
   } catch (error) {
     console.error('Error fetching owner dashboard:', error);

@@ -3,8 +3,12 @@ import pool from '../config/db.js';
 
 export const getVenues = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { search, sport, minPrice, maxPrice, minRating } = req.query;
+    const { search, sport, minPrice, maxPrice, minRating, venueType, page = '1', limit = '10' } = req.query;
     
+    const pageNum = parseInt(page as string, 10);
+    const limitNum = parseInt(limit as string, 10);
+    const offset = (pageNum - 1) * limitNum;
+
     // Use a subquery for average rating and min starting price
     let query = `
       SELECT v.*, 
@@ -28,32 +32,52 @@ export const getVenues = async (req: Request, res: Response): Promise<void> => {
       valueIndex++;
     }
 
+    if (venueType) { // 'Indoor' or 'Outdoor'
+      query += ` AND $${valueIndex} = ANY(v.amenities)`;
+      values.push(venueType);
+      valueIndex++;
+    }
+
     // Wrap the query to filter by calculated fields
     let wrappedQuery = `SELECT * FROM (${query}) as subquery WHERE 1=1`;
+    let countQuery = `SELECT COUNT(*) FROM (${query}) as subquery WHERE 1=1`;
 
     if (minPrice) {
       wrappedQuery += ` AND starting_price >= $${valueIndex}`;
+      countQuery += ` AND starting_price >= $${valueIndex}`;
       values.push(minPrice);
       valueIndex++;
     }
 
     if (maxPrice) {
       wrappedQuery += ` AND starting_price <= $${valueIndex}`;
+      countQuery += ` AND starting_price <= $${valueIndex}`;
       values.push(maxPrice);
       valueIndex++;
     }
 
     if (minRating) {
       wrappedQuery += ` AND avg_rating >= $${valueIndex}`;
+      countQuery += ` AND avg_rating >= $${valueIndex}`;
       values.push(minRating);
       valueIndex++;
     }
 
-    const result = await pool.query(wrappedQuery, values);
+    wrappedQuery += ` ORDER BY avg_rating DESC, name ASC LIMIT $${valueIndex} OFFSET $${valueIndex + 1}`;
+    const paginatedValues = [...values, limitNum, offset];
+
+    const [countResult, result] = await Promise.all([
+      pool.query(countQuery, values),
+      pool.query(wrappedQuery, paginatedValues)
+    ]);
     
+    const totalItems = parseInt(countResult.rows[0].count, 10);
+    const totalPages = Math.ceil(totalItems / limitNum);
+
     // We can also fetch the primary photo for each venue
     const venues = await Promise.all(result.rows.map(async (venue) => {
-      const photosResult = await pool.query('SELECT photo_url FROM venue_photos WHERE venue_id = $1 AND is_primary = true', [venue.id]);
+      // In the absence of a true primary photo system, we grab any photo
+      const photosResult = await pool.query('SELECT photo_url FROM venue_photos WHERE venue_id = $1 LIMIT 1', [venue.id]);
       const primaryPhoto = photosResult.rows.length > 0 ? photosResult.rows[0].photo_url : null;
       return { 
         ...venue, 
@@ -63,7 +87,15 @@ export const getVenues = async (req: Request, res: Response): Promise<void> => {
       };
     }));
 
-    res.json(venues);
+    res.json({
+      venues,
+      pagination: {
+        totalItems,
+        totalPages,
+        currentPage: pageNum,
+        limit: limitNum
+      }
+    });
   } catch (error) {
     console.error('Error fetching venues:', error);
     res.status(500).json({ message: 'Server error' });
