@@ -25,20 +25,34 @@ export default function Navbar() {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const { user, logout } = useAuth()
 
+  const ownerLinks = [
+    { label: 'Dashboard', href: '/owner' },
+    { label: 'Facilities', href: '/owner/facilities' },
+    { label: 'Courts', href: '/owner/courts' }
+  ];
+
+  const adminLinks = [
+    { label: 'Dashboard', href: '/admin' },
+    { label: 'Approvals', href: '/admin/approvals' }
+  ];
+
+  const currentLinks = user?.role === 'ADMIN' ? adminLinks : 
+                       user?.role === 'FACILITY_OWNER' ? ownerLinks : navLinks;
+
   return (
     <header className="sticky top-0 z-50 border-b border-ink/5 bg-white/80 backdrop-blur-xl">
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Logo />
 
         <ul className="hidden items-center gap-8 md:flex">
-          {navLinks.map((link) => (
+          {currentLinks.map((link) => (
             <li key={link.href}>
-              <a
-                href={link.href}
+              <Link
+                to={link.href}
                 className="text-sm font-medium text-ink-soft transition-colors hover:text-ink"
               >
                 {link.label}
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
@@ -133,15 +147,15 @@ export default function Navbar() {
             className="overflow-hidden border-t border-ink/5 bg-white md:hidden"
           >
             <div className="space-y-1 px-4 py-4">
-              {navLinks.map((link) => (
-                <a
+              {currentLinks.map((link) => (
+                <Link
                   key={link.href}
-                  href={link.href}
+                  to={link.href}
                   onClick={() => setOpen(false)}
                   className="block rounded-lg px-3 py-2.5 text-sm font-medium text-ink-soft hover:bg-surface hover:text-ink"
                 >
                   {link.label}
-                </a>
+                </Link>
               ))}
               <Link
                 to="/register"
