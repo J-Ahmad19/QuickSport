@@ -27,23 +27,29 @@ export default function VenueCard({ venue }: { venue: Venue }) {
       <Link to={`/venue/${venueId}`} className="absolute inset-0 z-10">
         <span className="sr-only">View {venue.name}</span>
       </Link>
-      <div className={`relative h-40 bg-gradient-to-br ${venue.gradient} overflow-hidden`}>
-        <div className="absolute inset-0 bg-grid opacity-20" />
-        <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/10" />
-        <div className="absolute -bottom-10 -left-6 h-24 w-24 rounded-full bg-white/10" />
-        <div className="absolute inset-0 grid place-items-center">
-          <Icon
-            className="h-16 w-16 text-white/90 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6"
-            strokeWidth={1.6}
-          />
-        </div>
+      <div className={`relative h-40 ${venue.primaryPhoto ? 'bg-zinc-100' : 'bg-gradient-to-br ' + venue.gradient} overflow-hidden`}>
+        {venue.primaryPhoto ? (
+          <img src={venue.primaryPhoto} alt={venue.name} className="absolute inset-0 w-full h-full object-cover" />
+        ) : (
+          <>
+            <div className="absolute inset-0 bg-grid opacity-20" />
+            <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/10" />
+            <div className="absolute -bottom-10 -left-6 h-24 w-24 rounded-full bg-white/10" />
+            <div className="absolute inset-0 grid place-items-center">
+              <Icon
+                className="h-16 w-16 text-white/90 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6"
+                strokeWidth={1.6}
+              />
+            </div>
+          </>
+        )}
 
         <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-sm">
           <Star className="h-3.5 w-3.5 fill-energy-500 text-energy-500" />
           {venue.rating}
           <span className="font-medium text-ink-soft">({venue.reviews})</span>
         </div>
-        <span className="absolute right-3 top-3 rounded-full bg-ink/45 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
+        <span className="absolute right-3 top-3 rounded-full bg-ink/80 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
           {venue.sport}
         </span>
       </div>

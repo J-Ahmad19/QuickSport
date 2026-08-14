@@ -42,6 +42,7 @@ export type Venue = {
   amenities: string[]
   gradient: string
   icon: LucideIcon
+  primaryPhoto?: string
 }
 
 export const venues: Venue[] = [
@@ -162,7 +163,7 @@ export const matches: Match[] = [
 ]
 
 export const navLinks = [
-  { label: 'Venues', href: '#venues' },
+  { label: 'Venues', href: '/venues' },
   { label: 'Sports', href: '#sports' },
   { label: 'Community', href: '#community' },
   { label: 'How it works', href: '#how-it-works' },

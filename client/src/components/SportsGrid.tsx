@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import { sports } from '../data/content'
 import SectionHeading from './SectionHeading'
+import { Link } from 'react-router-dom'
 
 const container = {
   hidden: {},
@@ -18,6 +19,9 @@ const item = {
   },
 }
 
+// Convert motion.a to use motion(Link) for proper routing without reloading
+const MotionLink = motion.create(Link);
+
 export default function SportsGrid() {
   return (
     <section id="sports" className="scroll-mt-20 bg-surface py-20 sm:py-24">
@@ -29,8 +33,8 @@ export default function SportsGrid() {
             title="Pick your game"
             description="From fast-paced badminton to floodlit turf football — every sport, one booking."
           />
-          <motion.a
-            href="#venues"
+          <MotionLink
+            to="/venues"
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
@@ -39,7 +43,7 @@ export default function SportsGrid() {
           >
             View all venues
             <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </motion.a>
+          </MotionLink>
         </div>
 
         <motion.div
@@ -52,9 +56,9 @@ export default function SportsGrid() {
           {sports.map((sport) => {
             const Icon = sport.icon
             return (
-              <motion.a
+              <MotionLink
                 key={sport.name}
-                href="#venues"
+                to={`/venues?sport=${encodeURIComponent(sport.name)}`}
                 variants={item}
                 whileHover={{ y: -6 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 20 }}
@@ -70,7 +74,7 @@ export default function SportsGrid() {
                 </h3>
                 <p className="mt-1 text-sm text-ink-soft">{sport.venues} venues near you</p>
                 <span className="pointer-events-none absolute -bottom-10 -right-8 h-24 w-24 rounded-full bg-surface opacity-0 transition-all duration-300 group-hover:scale-150 group-hover:opacity-100" />
-              </motion.a>
+                </MotionLink>
             )
           })}
         </motion.div>
