@@ -163,10 +163,11 @@ export const matches: Match[] = [
 ]
 
 export const navLinks = [
+  { label: 'Home', href: '/' },
   { label: 'Venues', href: '/venues' },
-  { label: 'Sports', href: '#sports' },
-  { label: 'Community', href: '#community' },
-  { label: 'How it works', href: '#how-it-works' },
+  { label: 'Sports', href: '/#sports' },
+  { label: 'Community', href: '/#community' },
+  { label: 'How it works', href: '/#how-it-works' },
 ]
 
 export const searchChips = ['Badminton courts', 'Turf grounds', 'Tennis tables', 'Pickleball', 'Cricket nets']
