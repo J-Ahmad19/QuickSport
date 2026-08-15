@@ -11,6 +11,7 @@ import { Navigate, Link, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { VenueService } from '../../services/venue.service'
 import VenueCard from '../../components/VenueCard'
+import { Search } from 'lucide-react'
 
 export default function Home() {
   const { user } = useAuth();
@@ -62,27 +63,45 @@ export default function Home() {
       <Navbar />
       
       {user ? (
-        <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
-          <div className="max-w-2xl mb-12">
-            <form onSubmit={handleSearch} className="mb-6 flex">
-              <input 
-                type="text" 
-                placeholder="Ahmedabad" 
-                className="flex-1 max-w-sm px-4 py-3 rounded-l-xl border border-zinc-200 bg-white shadow-sm focus:outline-none"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <button type="submit" className="px-6 py-3 bg-energy-500 text-white rounded-r-xl font-semibold shadow-sm hover:bg-energy-600 transition-colors">
-                Search
-              </button>
-            </form>
-
-            <h1 className="text-4xl font-display font-bold tracking-tight mb-4 uppercase">
-              Find Players & Venues <br/> Nearby
-            </h1>
-            <p className="text-ink-soft text-lg">
-              Seamlessly explore sports venues and play with sports enthusiasts just like you!
-            </p>
+        <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+          
+          {/* Premium Welcome Banner */}
+          <div className="mb-12 bg-zinc-900 rounded-3xl p-8 sm:p-12 text-white relative overflow-hidden shadow-[0_20px_40px_-15px_rgba(0,0,0,0.3)]">
+            <div className="absolute inset-0 bg-gradient-to-br from-court-600/50 via-zinc-900 to-energy-500/30 mix-blend-overlay"></div>
+            
+            {/* Abstract Background Element */}
+            <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none">
+              <svg className="w-96 h-96 transform translate-x-1/4 translate-y-1/4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2L2 22h20L12 2zm0 3.5l7.5 15h-15L12 5.5z"/>
+              </svg>
+            </div>
+            
+            <div className="relative z-10 max-w-2xl">
+              <h1 className="text-4xl sm:text-5xl font-display font-black tracking-tight mb-4 uppercase text-balance">
+                Welcome back, {user.full_name?.split(' ')[0]}!
+              </h1>
+              <p className="text-zinc-300 text-lg sm:text-xl mb-8 max-w-lg">
+                Ready to play? Find courts, join matches, and connect with players near you.
+              </p>
+              
+              <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
+                <div className="flex-1 max-w-md relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Search className="w-5 h-5 text-zinc-400" />
+                  </div>
+                  <input 
+                    type="text" 
+                    placeholder="Search for venues, sports, or locations..." 
+                    className="w-full pl-11 pr-4 py-3.5 rounded-xl border-0 bg-white/10 backdrop-blur-md text-white placeholder-zinc-400 focus:ring-2 focus:ring-energy-500 focus:outline-none transition-all shadow-inner"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
+                <button type="submit" className="px-8 py-3.5 bg-energy-500 text-white rounded-xl font-bold shadow-[0_0_20px_rgba(255,87,22,0.3)] hover:bg-energy-400 hover:shadow-[0_0_25px_rgba(255,87,22,0.5)] transition-all shrink-0">
+                  Find Courts
+                </button>
+              </form>
+            </div>
           </div>
           
           <div className="mb-16">
