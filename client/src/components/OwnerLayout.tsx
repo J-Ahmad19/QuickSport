@@ -86,9 +86,7 @@ export default function OwnerLayout() {
           <div className="p-4 sm:p-6 lg:p-8 flex-1">
             <Outlet />
           </div>
-          <div className="mt-auto shrink-0 border-t border-zinc-200">
-             <Footer />
-          </div>
+
         </main>
       </div>
 
